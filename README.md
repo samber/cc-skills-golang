@@ -1,5 +1,7 @@
 # Agent Skills for production-ready Golang projects
 
+[![Verified on SS33](https://ss33.ai/api/v1/ss33/badge/samber.svg)](https://ss33.ai/skills/by/samber)
+
 AI agent skills are reusable instruction sets that extend your coding assistant with domain-specific expertise, loaded on demand so they don't bloat your context. This repository covers **Go-specific** skills only (language, testing, security, observability, etc.); for dev workflow skills (git conventions, CI/CD, PR reviews) you'll want to add a separate skills plugin.
 
 For non-Golang skills, please visit [cc-skills](https://github.com/samber/cc-skills).
