@@ -246,7 +246,7 @@ These skills are designed as **atomic, cross-referencing units**. A skill may re
 | ✅ `golang-samber-oops` | ⚡ | -59% | 70 | 2,544 | 2,856 |
 | ✅ `golang-samber-ro` | ⚡ 🧠 | -50% | 153 | 2,976 | 11,192 |
 | ✅ `golang-samber-slog` | ⚡ | -19% | 119 | 3,120 | 9,842 |
-| ❌ `golang-temporal` |  | — | 0 | 0 | 0 |
+| ✅ `golang-temporal` | ⚡ | — | 89 | 1,894 | 1,894 |
 | ✅ `golang-stretchr-testify` | ⚡ | -47% | 92 | 1,858 | 2,677 |
 
 ## 🧪 Skill evaluations
@@ -420,6 +420,10 @@ CLI command trees with spf13/cobra. Command hierarchy, RunE hooks, flag manageme
 #### `golang-spf13-viper`
 
 Layered configuration with spf13/viper. Flag > env > file > KV > default precedence, BindPFlag, hot reload, test isolation, and remote KV integration.
+
+#### `golang-temporal`
+
+Workflow engine with go.temporal.io/sdk. Deterministic workflows, idempotent activities, timers, signals, queries, versioning with GetVersion, Continue-As-New, and deterministic testing.
 
 ### samber/\*
 

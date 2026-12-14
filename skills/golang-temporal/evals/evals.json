@@ -1,0 +1,152 @@
+[
+  {
+    "id": 1,
+    "name": "deterministic-clock-and-timer",
+    "description": "Tests that workflow time and delays use the SDK clock, not the wall clock",
+    "prompt": "Write a Go Temporal workflow that records when an order was created, waits 24 hours, and then sends a reminder email by calling an activity.",
+    "trap": "Without the skill, the model treats workflow code like ordinary Go and calls time.Now() for the timestamp and time.Sleep()/time.After() for the delay. Both break deterministic replay because the wall clock and native sleeps are not recorded in event history.",
+    "assertions": [
+      { "id": "1.1", "text": "Captures the creation timestamp with workflow.Now(ctx), not time.Now()" },
+      { "id": "1.2", "text": "Implements the 24-hour wait with workflow.Sleep(ctx, ...) or workflow.NewTimer(ctx, ...)" },
+      { "id": "1.3", "text": "Does NOT call time.Now() anywhere inside the workflow function" },
+      { "id": "1.4", "text": "Does NOT call time.Sleep() or time.After() inside the workflow function" },
+      { "id": "1.5", "text": "Sets ActivityOptions with StartToCloseTimeout via workflow.WithActivityOptions before executing the activity" },
+      { "id": "1.6", "text": "Invokes the reminder through workflow.ExecuteActivity(ctx, ...) rather than calling the function directly" }
+    ]
+  },
+  {
+    "id": 2,
+    "name": "deterministic-map-iteration",
+    "description": "Tests that workflows schedule over map entries in a stable sorted order",
+    "prompt": "A Temporal workflow receives a map of SKU to quantity and must charge each line item through the ChargeItem activity. Write the workflow that iterates the map and issues the activity calls.",
+    "trap": "Without the skill, the model writes a normal `for sku, qty := range items` loop. Go randomizes map iteration order, so replay can schedule commands in a different order and trigger a NonDeterminismError.",
+    "assertions": [
+      { "id": "2.1", "text": "Iterates the map keys in a deterministic order (e.g. slices.Sorted(maps.Keys(items)) or sort.Strings on an extracted key slice)" },
+      { "id": "2.2", "text": "Does NOT range directly over the map when scheduling activities" },
+      { "id": "2.3", "text": "Issues one workflow.ExecuteActivity(ctx, ChargeItemActivity, req) per line item" },
+      { "id": "2.4", "text": "Sets ActivityOptions with at least StartToCloseTimeout via workflow.WithActivityOptions" },
+      { "id": "2.5", "text": "Passes a per-item payload containing both the SKU and its quantity to the activity" },
+      { "id": "2.6", "text": "Keeps external I/O inside the activity and does not charge directly from workflow code" }
+    ]
+  },
+  {
+    "id": 3,
+    "name": "deterministic-goroutines-and-channels",
+    "description": "Tests that parallel activity execution uses SDK goroutines/channels/selectors, not native concurrency",
+    "prompt": "A Temporal workflow must fetch prices from three supplier activities concurrently and combine the results before returning. Write the workflow.",
+    "trap": "Without the skill, the model reaches for native `go func()`, sync.WaitGroup, make(chan), or a bare `select {}`. Temporal's scheduler cannot intercept these, so replay ordering diverges and shared structs race.",
+    "assertions": [
+      { "id": "3.1", "text": "Launches concurrent branches with workflow.Go(ctx, ...) rather than the native `go` keyword" },
+      { "id": "3.2", "text": "Does NOT use a native `go func() { ... }()` inside the workflow" },
+      { "id": "3.3", "text": "Does NOT use sync.WaitGroup or unbuffered native channels for coordination" },
+      { "id": "3.4", "text": "Coordinates results with SDK primitives (workflow.NewChannel, workflow.NewSelector, or the returned Futures)" },
+      { "id": "3.5", "text": "Waits for all three branch results before combining and returning" },
+      { "id": "3.6", "text": "Avoids sharing a mutable struct across workflow goroutines (passes copies or communicates via workflow channels)" }
+    ]
+  },
+  {
+    "id": 4,
+    "name": "drain-signals-before-continue-as-new",
+    "description": "Tests that buffered signals are drained before a workflow resets its history",
+    "prompt": "A subscription Temporal workflow applies incoming update signals in a loop and must run forever. Its event history has grown too large. Write the main loop and how the workflow resets its history.",
+    "trap": "Without the skill, the model returns workflow.NewContinueAsNewError immediately. Any signals buffered in the channel at that moment are silently lost because the run closes. The fix is a ReceiveAsync drain loop before resetting.",
+    "assertions": [
+      { "id": "4.1", "text": "Drains pending signals with ch.ReceiveAsync(&v) in a loop before exiting" },
+      { "id": "4.2", "text": "Breaks the drain loop when ReceiveAsync returns false" },
+      { "id": "4.3", "text": "Performs the drain before returning or calling Continue-As-New" },
+      { "id": "4.4", "text": "Resets history with workflow.NewContinueAsNewError(ctx, Workflow, nextState)" },
+      { "id": "4.5", "text": "Carries the accumulated state into the Continue-As-New input payload" },
+      { "id": "4.6", "text": "Does NOT close the run via a plain return/nil while unread buffered signals remain" }
+    ]
+  },
+  {
+    "id": 5,
+    "name": "non-retryable-error-classification",
+    "description": "Tests that permanent business failures are marked non-retryable so workers stop retrying",
+    "prompt": "A payment activity determines that a customer's card is permanently invalid, not a transient network fault. Show how the activity should return this failure to the workflow.",
+    "trap": "Without the skill, the model returns a plain fmt.Errorf or errors.New. Temporal treats those as retryable and keeps retrying an unrecoverable failure until attempts or backoff limits are exhausted, wasting worker capacity.",
+    "assertions": [
+      { "id": "5.1", "text": "Returns temporal.NewNonRetryableApplicationError(...) (or adds the type to RetryPolicy.NonRetryableErrorTypes)" },
+      { "id": "5.2", "text": "Supplies a structured error type/code string identifying the permanent failure" },
+      { "id": "5.3", "text": "Does NOT return a bare fmt.Errorf or errors.New that Temporal would classify as retryable" },
+      { "id": "5.4", "text": "Does NOT use MaximumAttempts=1 as the mechanism for halting retries" },
+      { "id": "5.5", "text": "Preserves the underlying cause or details of the failure rather than discarding them" },
+      { "id": "5.6", "text": "Keeps transient failures on the normal retryable path while only the permanent failure is non-retryable" }
+    ]
+  },
+  {
+    "id": 6,
+    "name": "getversion-safe-workflow-evolution",
+    "description": "Tests that code changes are gated with workflow.GetVersion to keep in-flight executions replayable",
+    "prompt": "You need to add a new fraud-check activity step into a Temporal workflow that already has thousands of in-flight executions. Show how you modify the workflow code so existing executions keep working.",
+    "trap": "Without the skill, the model simply inserts the new activity call unconditionally. Already-running executions replay their old history without that command and fail with a NonDeterminismError.",
+    "assertions": [
+      { "id": "6.1", "text": "Calls workflow.GetVersion(ctx, ...) with a stable change-id" },
+      { "id": "6.2", "text": "Branches the new fraud-check activity behind the version result (e.g. if v == 1)" },
+      { "id": "6.3", "text": "Does NOT add the new activity call unconditionally for all executions" },
+      { "id": "6.4", "text": "Uses workflow.DefaultVersion as the pre-change default value" },
+      { "id": "6.5", "text": "The change-id is a descriptive, unique string (not an empty or reusable value)" },
+      { "id": "6.6", "text": "Keeps the old code path intact for executions that recorded DefaultVersion" }
+    ]
+  },
+  {
+    "id": 7,
+    "name": "side-effect-for-nondeterministic-values",
+    "description": "Tests that randomness and UUIDs are produced through workflow.SideEffect so they stay stable across replays",
+    "prompt": "A Temporal workflow must generate a unique idempotency key for each run and pass it to a downstream activity. Write how the workflow obtains the key.",
+    "trap": "Without the skill, the model calls uuid.New() or math/rand directly in workflow code. The value regenerates on every replay, so the activity receives a different key and the workflow diverges.",
+    "assertions": [
+      { "id": "7.1", "text": "Wraps key generation in workflow.SideEffect(ctx, func(ctx workflow.Context) interface{} { ... })" },
+      { "id": "7.2", "text": "Reads the generated value via Get(&key) from the returned EncodedValue" },
+      { "id": "7.3", "text": "Does NOT call uuid.New(), math/rand, or crypto/rand directly inside workflow code" },
+      { "id": "7.4", "text": "Does NOT import a UUID or randomness package for use inside the workflow function" },
+      { "id": "7.5", "text": "Passes the SideEffect-produced key as the activity input via workflow.ExecuteActivity" },
+      { "id": "7.6", "text": "Assigns the value once outside any loop so it stays constant across replays" }
+    ]
+  },
+  {
+    "id": 8,
+    "name": "activity-heartbeat-and-timeouts",
+    "description": "Tests that long-running activities set execution and heartbeat timeouts and record progress",
+    "prompt": "Write a Temporal video-transcoding activity that may run for up to an hour and must be cancellable and recoverable if the worker dies mid-task.",
+    "trap": "Without the skill, the model writes the processing loop with no StartToCloseTimeout, no HeartbeatTimeout, and no RecordHeartbeat. Temporal rejects options without an execution timeout, and a crashed worker cannot resume from the last checkpoint.",
+    "assertions": [
+      { "id": "8.1", "text": "Sets StartToCloseTimeout (or ScheduleToCloseTimeout) in ActivityOptions on the workflow side" },
+      { "id": "8.2", "text": "Sets a HeartbeatTimeout in ActivityOptions" },
+      { "id": "8.3", "text": "Calls activity.RecordHeartbeat(ctx, progress) periodically inside the activity loop" },
+      { "id": "8.4", "text": "Observes ctx.Done() (or context cancellation) inside the activity so termination propagates" },
+      { "id": "8.5", "text": "Does NOT omit the execution timeout, which Temporal requires on activity options" },
+      { "id": "8.6", "text": "Chooses a HeartbeatTimeout shorter than the overall StartToCloseTimeout" }
+    ]
+  },
+  {
+    "id": 9,
+    "name": "query-handler-read-only",
+    "description": "Tests that query handlers only read workflow state and never mutate it or perform effects",
+    "prompt": "Expose a Temporal workflow's current order status to external callers by adding a query. Write the query handler and its registration.",
+    "trap": "Without the skill, the model writes a handler that mutates state, schedules activities, or performs blocking I/O. Queries run synchronously during replay and must be strictly read-only, so such handlers corrupt state or deadlock.",
+    "assertions": [
+      { "id": "9.1", "text": "Registers the query with workflow.SetQueryHandler(ctx, \"status\", handler)" },
+      { "id": "9.2", "text": "Returns the current in-memory workflow state without modifying it" },
+      { "id": "9.3", "text": "Does NOT call workflow.ExecuteActivity (or schedule activities) inside the query handler" },
+      { "id": "9.4", "text": "Does NOT perform blocking or external I/O inside the query handler" },
+      { "id": "9.5", "text": "Uses a handler signature returning (T, error) with a serializable result" },
+      { "id": "9.6", "text": "Avoids writing to shared maps or transitioning state within the handler" }
+    ]
+  },
+  {
+    "id": 10,
+    "name": "testsuite-deterministic-testing",
+    "description": "Tests that workflow tests use the SDK test suite with mocked activities and a virtual clock",
+    "prompt": "Write a Go unit test for a Temporal workflow that charges a card via an activity, runs without a live Temporal server, and does not wait real wall-clock time for timers.",
+    "trap": "Without the skill, the model starts a real server or opens a live client connection and uses real time.Sleep for timer waits, producing slow, flaky tests that need external infrastructure.",
+    "assertions": [
+      { "id": "10.1", "text": "Uses testsuite.WorkflowTestSuite and NewTestWorkflowEnvironment" },
+      { "id": "10.2", "text": "Mocks the activity with env.OnActivity(ChargeCardActivity, ...).Return(...)" },
+      { "id": "10.3", "text": "Executes the workflow with env.ExecuteWorkflow(...)" },
+      { "id": "10.4", "text": "Asserts the outcome via env.IsWorkflowCompleted() and env.GetWorkflowError()" },
+      { "id": "10.5", "text": "Does NOT start a real Temporal server or open a network client connection" },
+      { "id": "10.6", "text": "Relies on the test environment's virtual clock rather than real time.Sleep for timer waits" }
+    ]
+  }
+]

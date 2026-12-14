@@ -70,6 +70,8 @@ For each task, load the **primary skill** and all applicable **secondary skills*
 | Use samber/oops (structured errors) | `golang-samber-oops` | `golang-error-handling` |
 | Use log/slog | `golang-samber-slog` | `golang-observability`, `golang-error-handling` |
 | Use dependency injection | `golang-dependency-injection` | `golang-google-wire` or `golang-uber-dig` or `golang-uber-fx` or `golang-samber-do` |
+| Build durable workflows, activities, or Saga orchestration (Temporal) | `golang-temporal` | `golang-context`, `golang-error-handling` |
+
 
 All skill identifiers above are short forms of `samber/cc-skills-golang@<name>`.
 
