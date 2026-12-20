@@ -1,6 +1,6 @@
 ---
 name: golang-samber-do
-description: "Dependency injection in Golang using samber/do — service containers, lifecycle management, scopes, health checks, graceful shutdown, and module organization. Apply when using or adopting samber/do, when the codebase imports github.com/samber/do or github.com/samber/do/v2, or when refactoring manual constructor injection into a DI container."
+description: "Dependency injection in Golang with samber/do — service containers, lifecycles, scopes, health checks, graceful shutdown. Use when using or adopting samber/do or when the code imports github.com/samber/do."
 user-invocable: true
 license: MIT
 compatibility: Designed for Claude Code, Codex or similar harness, and for projects using Golang.

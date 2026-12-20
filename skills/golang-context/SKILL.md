@@ -1,6 +1,6 @@
 ---
 name: golang-context
-description: "Idiomatic context.Context usage in Golang — propagation through API boundaries, cancellation, timeouts and deadlines, request-scoped values, context.WithoutCancel for background work outliving requests. Apply when designing context propagation across layers, debugging leaked or unexpired contexts, choosing between context.Background/TODO/WithoutCancel, or storing values in context. Not for code that merely accepts ctx as first parameter."
+description: "Golang context.Context usage — propagation across layers, cancellation, timeouts and deadlines, request-scoped values, context.WithoutCancel for background work. Use when designing context flow or debugging leaked or cancelled contexts."
 user-invocable: true
 license: MIT
 compatibility: Designed for Claude Code, Codex or similar harness, and for projects using Golang.
