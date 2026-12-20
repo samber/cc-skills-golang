@@ -1,6 +1,6 @@
 ---
 name: golang-graphql
-description: "Implements GraphQL APIs in Golang using gqlgen or graphql-go. Apply when building GraphQL servers, designing schemas, writing resolvers, handling subscriptions, or integrating GraphQL with existing Go HTTP services. Also apply when the codebase imports `github.com/99designs/gqlgen` or `github.com/graph-gophers/graphql-go`."
+description: "GraphQL APIs in Golang with gqlgen or graphql-go — schemas, resolvers, subscriptions, HTTP integration. Use when building a Go GraphQL server or when the code imports github.com/99designs/gqlgen or github.com/graph-gophers/graphql-go."
 user-invocable: false
 license: MIT
 compatibility: Designed for Claude Code, Codex or similar harness, and for projects using Golang.
