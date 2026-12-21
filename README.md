@@ -116,7 +116,7 @@ codex plugin add github:samber/cc-skills
 Update with `codex plugin update cc-skills`. Falls back to a manual clone if the marketplace path is unavailable:
 
 ```bash
-git clone https://github.com/samber/cc-skills.git ~/.agents/skills/cc-skills
+git clone https://github.com/samber/cc-skills-golang.git ~/.agents/skills/cc-skills-golang
 ```
 
 Codex auto-discovers skills from `~/.agents/skills/` and `.agents/skills/`.
