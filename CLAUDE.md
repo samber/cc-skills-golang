@@ -122,7 +122,7 @@ The description is the only thing the model reads before deciding to load a skil
 7. Never summarise the workflow. A description that lists ordered steps makes the agent act on the description and skip the body — describe _what_ and _when_, never _how_.
 8. Add a negative clause naming the near-miss sibling: `Do NOT use for X — use <sibling> instead.` (→ See Overlap below.)
 
-**Length calibration** — reserve long descriptions (≈900–1,050 chars) for _moment-triggered_ skills, which fire on a conversational state rather than a topic and open with the interrupt condition: "Before finishing any reply that …". Every skill in this plugin is topic- or library-triggered today; one creeping past ~900 chars is a signal to prune scenario lists and cross-references, not licence to keep growing. The hard character cap lives in [Token budgets](#token-budgets).
+**Length calibration** — aim for ~250 characters: one clause for what, one for when, the import path for library skills, and at most one short negative clause naming the sibling by its bare skill name (`golang-naming`, as the listing shows it). Every description is paid for in every session, so cut scenario lists and cross-references first. The hard character cap lives in [Token budgets](#token-budgets).
 
 **Too vague** (under-triggering) — one-liner descriptions without "Use when..." clauses. The model cannot match user intent to the skill. Fix by adding specific trigger scenarios, API names, and import paths.
 
@@ -256,8 +256,8 @@ Budgets measure three different units — **one paragraph**, **one file**, and *
 
 | Budget | Unit | Governs |
 | --- | --- | --- |
-| ~100 tokens | per description | Startup cost, paid for every installed skill |
-| ≤ 1,000 characters | per description | Hard limit — keep descriptions focused and scannable |
+| ~60 tokens | per description | Startup cost, paid in every session for every installed skill |
+| ≤ 320 characters | per description | Hard limit — Codex and Claude Code shorten or drop descriptions once the whole listing exceeds their skills budget (~1–2% of context). Exception: the `golang-how-to` orchestrator, whose shorter variants changed how often it loads |
 | ≤ 3 sentences | per prose paragraph | Standalone prose only; tables, bullets and checklists are exempt |
 | < 5,000 tokens | per SKILL.md | The Agent Skills spec's own recommended ceiling |
 | < 2,500 tokens | per SKILL.md | This project's tighter recommendation — the number to actually hit |

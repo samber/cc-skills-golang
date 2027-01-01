@@ -1,6 +1,6 @@
 ---
 name: golang-samber-oops
-description: "Structured error handling in Golang with samber/oops — error builders, stack traces, error codes, error context, error wrapping, error attributes, user-facing vs developer messages, panic recovery, and logger integration. Apply when using or adopting samber/oops, or when the codebase already imports github.com/samber/oops."
+description: "Structured errors in Golang with samber/oops — error builders, stack traces, codes, context attributes, user vs developer messages, panic recovery. Use when using or adopting samber/oops or when the code imports github.com/samber/oops."
 user-invocable: true
 license: MIT
 compatibility: Designed for Claude Code, Codex or similar harness, and for projects using Golang.
